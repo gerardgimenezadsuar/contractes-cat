@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Source_Serif_4 } from "next/font/google";
-import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
+import SiteAnalytics from "@/components/analytics/SiteAnalytics";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import MobileBottomNav from "@/components/layout/MobileBottomNav";
@@ -87,7 +87,7 @@ export default function RootLayout({
         <main className="flex-1">{children}</main>
         <Footer />
         <MobileBottomNav />
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );

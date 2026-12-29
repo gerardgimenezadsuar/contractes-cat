@@ -243,3 +243,32 @@ test("MCP subscription streams close at once instead of running until the timeou
   expect(res.status()).toBe(200);
   expect(await res.text()).toContain('"resultType":"complete"');
 });
+
+test("email alert sign-up dialog", async ({ page }) => {
+  test.skip(LIVE, "needs the test configuration");
+  let body: Record<string, unknown> = {};
+  await page.route("**/api/alertes", async (route) => {
+    body = route.request().postDataJSON();
+    await route.fulfill({ json: { ok: true } });
+  });
+  await page.goto("/organismes/Ajuntament%20de%20Barcelona");
+  await page.getByRole("button", { name: "Avisa'm" }).click();
+  const dialog = page.getByRole("dialog", { name: "Alertes per correu" });
+  await dialog.getByLabel("Correu electrònic").fill("prova@example.com");
+  await expectNoHorizontalOverflow(page);
+  await dialog.getByRole("button", { name: "Activa l'alerta" }).click();
+  await expect(dialog.getByRole("status")).toContainText("Mira el correu");
+  expect(body).toMatchObject({ kind: "organisme", id: "Ajuntament de Barcelona", email: "prova@example.com" });
+});
+
+test("alert pages and job reject missing credentials", async ({ page, request }) => {
+  test.skip(LIVE, "needs the test configuration");
+  await page.goto("/alertes/confirma?t=fals");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Aquest enllaç ja no és vàlid");
+  // Streamed not-found page: the status is already 200, so check what it shows.
+  await page.goto("/alertes/gestiona?t=fals");
+  await expect(page.getByText("404")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Les teves alertes" })).toHaveCount(0);
+  expect((await request.post("/api/alertes/baixa?t=fals")).status()).toBe(400);
+  expect((await request.get("/api/alertes/enviament")).status()).toBe(401);
+});

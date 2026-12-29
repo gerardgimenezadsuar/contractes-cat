@@ -66,6 +66,28 @@ SUPABASE_PUBLISHABLE_KEY=sb_publishable_...  # clau pública (només lectura via
 SEARCH_INDEX_DISABLED=1                      # força el camí Socrata (tests, CI)
 ```
 
+### Alertes per correu (Supabase + Resend)
+
+Les pàgines d'empresa i d'organisme permeten rebre un correu quan hi ha contractes o licitacions
+nous. Cal confirmar l'adreça, i cada persona rep com a màxim un correu al dia amb totes les seves
+alertes. Sense **totes** aquestes variables la funció està desactivada i es mostra l'enllaç RSS:
+
+```bash
+SUPABASE_SECRET_KEY=sb_secret_...          # només al servidor
+RESEND_API_KEY=re_...
+ALERTS_EMAIL_FROM="contractes.cat <alertes@contractes.cat>"  # domini verificat a Resend
+ALERTS_SECRET=<openssl rand -hex 32>       # signa els enllaços; si canvia, els enviats deixen de funcionar
+CRON_SECRET=<openssl rand -hex 32>         # autoritza la tasca diària
+```
+
+L'esquema és a `supabase/migrations/20261229230000_email_alerts.sql`. Vercel Cron crida
+`/api/alertes/enviament` cada dia a les 10:17 UTC, després de l'actualització de les dades obertes.
+Per veure què s'enviaria sense enviar res:
+
+```bash
+curl -H "Authorization: Bearer $CRON_SECRET" "https://www.contractes.cat/api/alertes/enviament?dry=1"
+```
+
 ### Indicadors i context municipal (Idescat)
 
 Les pàgines d'organisme i d'empresa mostren indicadors de competència (ofertes per licitació,
