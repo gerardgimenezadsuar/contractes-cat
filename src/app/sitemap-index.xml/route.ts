@@ -8,11 +8,10 @@ export const revalidate = 259200; // 3 days, same as REVALIDATE_SECONDS (must be
 
 export async function GET() {
   const ids = await listSitemapIds();
-  const lastmod = new Date().toISOString();
   const entries = ids
     .map(
       (id) =>
-        `<sitemap><loc>${SITE_URL}/sitemap/${id}.xml</loc><lastmod>${lastmod}</lastmod></sitemap>`
+        `<sitemap><loc>${SITE_URL}/sitemap/${id}.xml</loc></sitemap>`
     )
     .join("\n");
 

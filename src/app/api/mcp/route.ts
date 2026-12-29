@@ -8,6 +8,12 @@ import { MCP_INSTRUCTIONS, registerContractesTools } from "@/lib/mcp/server";
 const handler = createMcpHandler(withUsageTracking(registerContractesTools), {
   serverInfo: { name: "contractes-cat", version: "1.0.0" },
   instructions: MCP_INSTRUCTIONS,
+  // The tool list only changes with a deploy, so there is nothing to notify.
+  // The SDK advertises listChanged by default, and clients then open a
+  // `subscriptions/listen` stream that sits idle until the function times out:
+  // that was ~2,000 billed 60 s invocations a day (Dec 2026). With it off, the
+  // SDK acknowledges and closes such a stream at once.
+  capabilities: { tools: { listChanged: false } },
 });
 
 export const maxDuration = 60;
