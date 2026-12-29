@@ -13,6 +13,10 @@ export const CLEAN_AMOUNT_SENSE_FILTER =
 // 3 days. Crawlers hit far more pages than people; every stale hit regenerates the
 // page and rewrites its Socrata queries (ISR writes were the top Vercel cost, Nov 2026).
 export const REVALIDATE_SECONDS = 259200;
+// 7 days, for entity pages and sitemaps. A page is cached for the shortest time
+// among its own `revalidate` and those of its cached queries, so every cached
+// query such a page runs must ask for this too, or the page falls back to 3 days.
+export const ENTITY_REVALIDATE_SECONDS = 604800;
 export const API_ROUTE_S_MAXAGE_SECONDS = 21600; // 6 hours CDN cache
 export const API_ROUTE_STALE_WHILE_REVALIDATE_SECONDS = 86400; // 24 hours
 

@@ -13,7 +13,7 @@ export const contentType = OG_CONTENT_TYPE;
 
 // Cache rendered cards (ISR, same window as the page). Uncached, every crawler
 // fetch re-ran the image render plus its data queries.
-export const revalidate = 259200;
+export const revalidate = 2592000; // 30 days: a share card does not need fresher totals
 
 export async function generateStaticParams() {
   return [];

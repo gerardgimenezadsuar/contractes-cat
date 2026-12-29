@@ -11,7 +11,7 @@ import { displayCompanyName } from "@/lib/company-names";
 import { formatCompactEuros } from "@/lib/indicators";
 import { formatNumber } from "@/lib/utils";
 
-export const revalidate = 259200; // 3 days
+export const revalidate = 604800; // 7 days, see ENTITY_REVALIDATE_SECONDS
 
 export async function generateStaticParams() {
   return [];

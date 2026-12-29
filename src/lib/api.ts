@@ -3,6 +3,7 @@ import {
   CLEAN_AMOUNT_FILTER,
   CLEAN_AMOUNT_SENSE_FILTER,
   DEFAULT_PAGE_SIZE,
+  ENTITY_REVALIDATE_SECONDS,
 } from "@/config/constants";
 import type {
   Contract,
@@ -21,7 +22,7 @@ import type {
   MinorShareYear,
 } from "./types";
 import { CPV_DIVISIONS } from "@/config/constants";
-import { socrataFetch } from "@/lib/socrata";
+import { socrataFetch, type QueryRevalidate } from "@/lib/socrata";
 import { searchCompaniesIndexed, searchOrgansIndexed } from "@/lib/search-index";
 import {
   buildCompanyIdentityKey,
@@ -104,7 +105,7 @@ export async function fetchMaskedAwardeeClusters(id: string): Promise<MaskedAwar
     $where: `identificacio_adjudicatari like '%*%' AND identificacio_adjudicatari like '%${digits}%' AND denominacio_adjudicatari IS NOT NULL`,
     $group: "identificacio_adjudicatari, denominacio_adjudicatari",
     $limit: "5000",
-  });
+  }, ENTITY_REVALIDATE_SECONDS);
   const groups: MaskedNameGroup[] = rows
     .filter((row) => row.denominacio_adjudicatari && maskedDigits(row.identificacio_adjudicatari) === digits)
     .map((row) => ({
@@ -303,8 +304,8 @@ function buildContractSearchCondition(search: string): string | null {
   ]);
 }
 
-function soqlFetch<T>(params: Record<string, string>): Promise<T[]> {
-  return socrataFetch<T>(SOCRATA_BASE_URL, params);
+function soqlFetch<T>(params: Record<string, string>, revalidate?: QueryRevalidate): Promise<T[]> {
+  return socrataFetch<T>(SOCRATA_BASE_URL, params, undefined, revalidate);
 }
 
 // Dashboard stats
@@ -685,7 +686,7 @@ export async function fetchAwardeeTotalsByNifs(nifs: string[]): Promise<Map<stri
       .join(", ")})`,
     $group: "identificacio_adjudicatari",
     $limit: String(unique.length),
-  });
+  }, false);
   for (const row of rows) {
     out.set(row.identificacio_adjudicatari.toUpperCase(), {
       total: parseFloat(row.total) || 0,
@@ -725,7 +726,7 @@ export async function fetchCompanyIdsCount(): Promise<number> {
       "identificacio_adjudicatari IS NOT NULL",
       `NOT ${AMBIGUOUS_ID_SOQL}`,
     ].join(" AND "),
-  });
+  }, ENTITY_REVALIDATE_SECONDS);
   return parseInt(data[0]?.total || "0", 10);
 }
 
@@ -745,7 +746,7 @@ export async function fetchCompanyIdsPage(offset = 0, limit = DEFAULT_PAGE_SIZE)
     $order: "identificacio_adjudicatari ASC",
     $limit: String(limit),
     $offset: String(offset),
-  });
+  }, ENTITY_REVALIDATE_SECONDS);
   return rows
     .map((row) => String(row.identificacio_adjudicatari || "").trim())
     .filter((id) => id.length > 0);
@@ -846,7 +847,7 @@ export async function fetchOrgansCount(search?: string): Promise<number> {
   const data = await soqlFetch<{ total: string }>({
     $select: "count(distinct nom_organ) as total",
     $where: conditions.join(" AND "),
-  });
+  }, ENTITY_REVALIDATE_SECONDS);
 
   return parseInt(data[0]?.total || "0", 10);
 }
@@ -863,7 +864,7 @@ export async function fetchOrganIneCode(organName: string): Promise<string | nul
     $group: "codi_ine10",
     $order: "n DESC",
     $limit: "1",
-  });
+  }, false);
   return rows[0]?.codi_ine10 || null;
 }
 
@@ -896,7 +897,7 @@ async function fetchCompetition(extraWhere?: string): Promise<CompetitionAggrega
       `sum(case(${CAPPED}, pressupost_licitacio_sense, true, 0)) as pres_capped, ` +
       `sum(case(${CAPPED}, 1, true, 0)) as n_capped`,
     $where: extraWhere ? `${extraWhere} AND ${COMPETITION_WHERE}` : COMPETITION_WHERE,
-  });
+  }, extraWhere ? false : ENTITY_REVALIDATE_SECONDS);
   const row = rows[0];
   const num = (v: string | undefined) => (v ? parseFloat(v) || 0 : 0);
   return {
@@ -938,7 +939,7 @@ export async function fetchOrganNamesPage(offset = 0, limit = DEFAULT_PAGE_SIZE)
     $order: "nom_organ ASC",
     $limit: String(limit),
     $offset: String(offset),
-  });
+  }, ENTITY_REVALIDATE_SECONDS);
   return rows
     .map((row) => String(row.nom_organ || "").trim())
     .filter((name) => name.length > 0);
@@ -956,7 +957,7 @@ export async function fetchOrganDetail(
       $where: `nom_organ='${safeName}' AND ${CLEAN_AMOUNT_FILTER} AND import_adjudicacio_amb_iva IS NOT NULL`,
       $group: "nom_organ",
       $limit: "1",
-    }),
+    }, false),
     soqlFetch<OrganYearAggregation>({
       $select:
         "nom_organ, date_extract_y(data_adjudicacio_contracte) as year, sum(import_adjudicacio_amb_iva::number) as total, count(*) as num_contracts, " +
@@ -966,7 +967,7 @@ export async function fetchOrganDetail(
       $group: "nom_organ, year",
       $order: "year ASC",
       $limit: "500",
-    }),
+    }, false),
   ]);
 
   const organ = organRows[0];
@@ -1004,7 +1005,7 @@ export async function fetchOrganRecentContracts(
     $where: `nom_organ='${safeName}' AND ${AWARDED_CONTRACT_WHERE} AND (${BEST_AVAILABLE_CONTRACT_DATE_EXPR}) IS NOT NULL AND (${BEST_AVAILABLE_CONTRACT_DATE_EXPR}) <= '${futureCutoffIso}'`,
     $order: `${BEST_AVAILABLE_CONTRACT_DATE_EXPR} DESC`,
     $limit: String(limit),
-  });
+  }, false);
 }
 
 export async function fetchOrganContractsCount(organName: string): Promise<number> {
@@ -1044,7 +1045,7 @@ export async function fetchOrganTopCompanies(
     $group: "identificacio_adjudicatari, denominacio_adjudicatari",
     $order: "total DESC",
     $limit: String(limit * 8),
-  });
+  }, false);
   return mergeByNif(raw).slice(0, limit);
 }
 
@@ -1063,7 +1064,7 @@ export async function fetchCompanyDetail(
       $group: "identificacio_adjudicatari, denominacio_adjudicatari",
       $order: "total DESC",
       $limit: "100",
-    }),
+    }, false),
     soqlFetch<CompanyYearAggregation>({
       $select:
         "identificacio_adjudicatari, denominacio_adjudicatari, date_extract_y(data_adjudicacio_contracte) as year, sum(import_adjudicacio_amb_iva::number) as total, count(*) as num_contracts",
@@ -1071,7 +1072,7 @@ export async function fetchCompanyDetail(
       $group: "identificacio_adjudicatari, denominacio_adjudicatari, year",
       $order: "year ASC",
       $limit: "500",
-    }),
+    }, false),
   ]);
 
   // Merge company rows (name variations) into one
@@ -1145,7 +1146,7 @@ export async function fetchCompanyContracts(
     $order: `${BEST_AVAILABLE_CONTRACT_DATE_EXPR} DESC`,
     $limit: String(limit),
     $offset: String(offset),
-  });
+  }, false);
 }
 
 export async function fetchCompanyContractsCount(id: string, companyName?: string): Promise<number> {
@@ -1153,7 +1154,7 @@ export async function fetchCompanyContractsCount(id: string, companyName?: strin
   const data = await soqlFetch<{ total: string }>({
     $select: "count(*) as total",
     $where: `${identityWhere} AND ${AWARDED_CONTRACT_WHERE} AND (${BEST_AVAILABLE_CONTRACT_DATE_EXPR}) IS NOT NULL`,
-  });
+  }, false);
   return parseInt(data[0]?.total || "0", 10);
 }
 
@@ -1163,7 +1164,7 @@ export async function fetchCompanyLastAwardDate(id: string, companyName?: string
   const data = await soqlFetch<{ last_date?: string }>({
     $select: `max(${BEST_AVAILABLE_CONTRACT_DATE_EXPR}) as last_date`,
     $where: `${identityWhere} AND ${AWARDED_CONTRACT_WHERE} AND (${BEST_AVAILABLE_CONTRACT_DATE_EXPR}) IS NOT NULL AND (${BEST_AVAILABLE_CONTRACT_DATE_EXPR}) <= '${futureCutoffIso}'`,
-  });
+  }, false);
   return data[0]?.last_date;
 }
 
@@ -1372,7 +1373,7 @@ export async function fetchContractsByAwardeesSummary(
   const rows = await soqlFetch<{ total: string }>({
     $select: "count(*) as total, sum(import_adjudicacio_sense::number) as total_amount",
     $where: conditions.join(" AND "),
-  });
+  }, false);
   return {
     total: parseInt(rows[0]?.total || "0", 10),
     totalAmount: parseFloat((rows[0] as { total_amount?: string })?.total_amount || "0"),
@@ -1393,7 +1394,7 @@ export async function fetchContractsByAwardeesSummaryByNif(
     $where: conditions.join(" AND "),
     $group: "identificacio_adjudicatari",
     $limit: "1000",
-  });
+  }, false);
   for (const row of rows) {
     if (!row.identificacio_adjudicatari) continue;
     out.set(row.identificacio_adjudicatari.toUpperCase(), {
@@ -1571,7 +1572,7 @@ export async function fetchThresholdDistribution(organName?: string): Promise<Th
     $where: organName ? `${MINOR_15K_BASE_WHERE} AND nom_organ='${organName.replace(/'/g, "''")}'` : MINOR_15K_BASE_WHERE,
     $group: "bucket",
     $limit: "100",
-  });
+  }, organName ? false : ENTITY_REVALIDATE_SECONDS);
   const countsByStart = new Map(
     rows.map((row) => [(parseInt(row.bucket, 10) - 1) * bucketSize, parseInt(row.total, 10) || 0])
   );
@@ -1887,7 +1888,7 @@ export async function fetchCompanyTopOrgans(
     $group: "nom_organ",
     $order: "total DESC",
     $limit: String(limit),
-  });
+  }, false);
 }
 
 export async function fetchRecentActivityWindow(

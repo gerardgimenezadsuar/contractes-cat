@@ -46,7 +46,7 @@ import OrganRecentContracts from "@/components/organ/OrganRecentContracts";
 import OrganElectesCard from "@/components/organ/OrganElectesCard";
 import OrganThresholdBlock, { MIN_MINOR_CONTRACTS, organThresholdTotal } from "@/components/organ/OrganThresholdBlock";
 
-export const revalidate = 259200; // 3 days
+export const revalidate = 604800; // 7 days, see ENTITY_REVALIDATE_SECONDS
 const ELECTES_PAGE_SIZE = 10;
 const MAX_ELECTES_ROWS = 1000;
 
