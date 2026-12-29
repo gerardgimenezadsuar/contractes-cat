@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { buildCompanyMetadata, CompanyDetail } from "./company-detail";
 
-export const revalidate = 259200; // 3 days
+export const revalidate = 604800; // 7 days, see ENTITY_REVALIDATE_SECONDS
 
 // Empty list + revalidate = on-demand ISR: each company page is rendered on
 // its first request and then served from the CDN cache.

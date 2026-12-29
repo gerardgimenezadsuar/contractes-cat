@@ -3,7 +3,7 @@ import { buildCompanyMetadata, CompanyDetail } from "../../company-detail";
 
 // Target of the `/empreses/:id?name=...` rewrite in next.config.ts: one awardee
 // behind an anonymised DNI. Canonical URLs keep the ?name= form.
-export const revalidate = 259200; // 3 days
+export const revalidate = 604800; // 7 days, see ENTITY_REVALIDATE_SECONDS
 
 export async function generateStaticParams() {
   return [];

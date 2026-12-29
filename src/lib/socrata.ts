@@ -12,6 +12,14 @@ const RETRY_DELAYS_MS = [300, 1000];
 class NonRetryableError extends Error {}
 
 /**
+ * How long Next.js keeps the response in its data cache (seconds).
+ * `false` skips that cache: use it for queries about a single entity. The ISR
+ * page or CDN response that shows them is already cached, so storing each query
+ * as well only adds cache writes that are almost never read.
+ */
+export type QueryRevalidate = number | false;
+
+/**
  * Fetches a Socrata resource and parses its JSON body. Network errors,
  * timeouts, 429/5xx responses and truncated bodies are retried with backoff;
  * other 4xx responses (bad queries) fail immediately.
@@ -24,22 +32,24 @@ const inFlight = new Map<string, Promise<unknown>>();
 export function socrataFetch<T>(
   baseUrl: string,
   params: Record<string, string>,
-  label = "Socrata"
+  label = "Socrata",
+  revalidate: QueryRevalidate = REVALIDATE_SECONDS
 ): Promise<T[]> {
-  const key = `${baseUrl}?${new URLSearchParams(params).toString()}`;
+  const key = `${revalidate}:${baseUrl}?${new URLSearchParams(params).toString()}`;
   const pending = inFlight.get(key);
   if (pending) return pending as Promise<T[]>;
-  const request = socrataFetchUncached<T>(baseUrl, params, label).finally(() => {
+  const request = fetchWithRetries<T>(baseUrl, params, label, revalidate).finally(() => {
     inFlight.delete(key);
   });
   inFlight.set(key, request);
   return request;
 }
 
-async function socrataFetchUncached<T>(
+async function fetchWithRetries<T>(
   baseUrl: string,
   params: Record<string, string>,
-  label: string
+  label: string,
+  revalidate: QueryRevalidate
 ): Promise<T[]> {
   const url = new URL(baseUrl);
   if (SOCRATA_ORIGIN_OVERRIDE) {
@@ -58,7 +68,9 @@ async function socrataFetchUncached<T>(
       const res = await fetch(url.toString(), {
         headers,
         signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
-        next: { revalidate: REVALIDATE_SECONDS },
+        // Not `cache: "no-store"`: that would make the calling ISR page dynamic.
+        // With no option at all, the fetch is simply not stored.
+        ...(revalidate === false ? {} : { next: { revalidate } }),
       });
 
       if (!res.ok) {

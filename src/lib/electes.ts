@@ -179,7 +179,7 @@ function buildPersonNameTokenClause(token: string): string {
 }
 
 function soqlFetch<T>(params: Record<string, string>): Promise<T[]> {
-  return socrataFetch<T>(ELECTES_BASE_URL, params, "Electes Socrata");
+  return socrataFetch<T>(ELECTES_BASE_URL, params, "Electes Socrata", false);
 }
 
 function buildNameSearchWhere(personName: string): string {
