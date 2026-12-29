@@ -80,7 +80,7 @@ ALERTS_SECRET=<openssl rand -hex 32>       # signa els enllaços; si canvia, els
 CRON_SECRET=<openssl rand -hex 32>         # autoritza la tasca diària
 ```
 
-L'esquema és a `supabase/migrations/20261229230000_email_alerts.sql`. Vercel Cron crida
+L'esquema és a `supabase/migrations/20261229234542_email_alerts.sql`. Vercel Cron crida
 `/api/alertes/enviament` cada dia a les 10:17 UTC, després de l'actualització de les dades obertes.
 Per veure què s'enviaria sense enviar res:
 
