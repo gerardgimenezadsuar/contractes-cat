@@ -217,3 +217,29 @@ test("MCP endpoint lists the read-only tools", async ({ request }) => {
   const names = json.result.tools.map((t: { name: string }) => t.name);
   expect(names).toEqual(expect.arrayContaining(["search_companies", "get_company", "get_person", "search_contracts"]));
 });
+
+test("MCP subscription streams close at once instead of running until the timeout", async ({ request }) => {
+  const res = await request.post("/api/mcp", {
+    timeout: 5_000,
+    headers: {
+      accept: "application/json, text/event-stream",
+      "mcp-protocol-version": "2026-07-28",
+      "mcp-method": "subscriptions/listen",
+    },
+    data: {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "subscriptions/listen",
+      params: {
+        notifications: { toolsListChanged: true },
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+          "io.modelcontextprotocol/clientInfo": { name: "smoke", version: "1" },
+          "io.modelcontextprotocol/clientCapabilities": {},
+        },
+      },
+    },
+  });
+  expect(res.status()).toBe(200);
+  expect(await res.text()).toContain('"resultType":"complete"');
+});

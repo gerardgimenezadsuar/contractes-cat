@@ -4,9 +4,9 @@ import { listIndexablePersonNamesPage } from "@/lib/borme";
 import { fetchCompanyIdsPage, fetchOrganNamesPage } from "@/lib/api";
 import { listSitemapIds, resolveSitemapChunk, URLS_PER_SITEMAP } from "@/lib/sitemap-layout";
 
-// Sitemap chunks change slowly; regenerating them every 6h (the site default)
-// made crawler sweeps a large share of Turso/Socrata load. Must be a literal.
-export const revalidate = 86400;
+// Sitemap chunks change slowly and are ~1.7 MB each, so regenerating them often
+// is expensive (cache writes, Turso/Socrata reads). Must be a literal.
+export const revalidate = 604800; // 7 days
 
 const STATIC_ROUTES = [
   "",
@@ -60,9 +60,10 @@ export default async function sitemap({
             (organName) => `/organismes/${encodeURIComponent(organName)}`
           );
 
+  // No lastModified: we don't know when each entity last changed, and stamping
+  // the build time told crawlers that every page was new again each day.
   return paths.map((path) => ({
     url: `${SITE_URL}${path}`,
-    lastModified: now,
     changeFrequency: "monthly" as const,
     priority: 0.5,
   }));

@@ -1111,6 +1111,27 @@ export async function fetchCompanyDetail(
   return { company, yearly };
 }
 
+// Only what the contracts table, the RSS feed and the MCP tools read. These rows
+// are embedded in the cached company page (HTML and RSC payload), so selecting
+// every column more than doubled what each regeneration writes to the ISR cache.
+const COMPANY_CONTRACT_FIELDS = [
+  "codi_expedient",
+  "numero_lot",
+  "denominacio",
+  "nom_organ",
+  "tipus_contracte",
+  "procediment",
+  "identificacio_adjudicatari",
+  "denominacio_adjudicatari",
+  "import_adjudicacio_sense",
+  "import_adjudicacio_amb_iva",
+  "data_adjudicacio_contracte",
+  "data_formalitzacio_contracte",
+  "data_publicacio_anunci",
+  "enllac_publicacio",
+  "ofertes_rebudes",
+].join(", ");
+
 export async function fetchCompanyContracts(
   id: string,
   companyName?: string,
@@ -1119,6 +1140,7 @@ export async function fetchCompanyContracts(
 ): Promise<Contract[]> {
   const identityWhere = await buildAwardeeIdentityCondition(id, companyName);
   return soqlFetch<Contract>({
+    $select: COMPANY_CONTRACT_FIELDS,
     $where: `${identityWhere} AND ${AWARDED_CONTRACT_WHERE} AND (${BEST_AVAILABLE_CONTRACT_DATE_EXPR}) IS NOT NULL`,
     $order: `${BEST_AVAILABLE_CONTRACT_DATE_EXPR} DESC`,
     $limit: String(limit),

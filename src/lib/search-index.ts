@@ -21,7 +21,10 @@ const CANDIDATE_LIMIT = 2000;
 // A sync that finished more than this long ago is treated as stale and the
 // app falls back to Socrata (the nightly job normally refreshes daily).
 const MAX_INDEX_AGE_HOURS = 72;
-const STATUS_CACHE_MS = 60_000;
+// The index is rebuilt once a day, so a "ready" answer holds for a while; a
+// negative one is rechecked soon.
+const READY_CACHE_MS = 15 * 60_000;
+const NOT_READY_CACHE_MS = 60_000;
 
 // Ranked result sets are memoized briefly so the list and count requests the
 // search pages fire together hit the index once.
@@ -66,7 +69,10 @@ function getClient(): SupabaseClient | null {
 export async function searchIndexReady(): Promise<boolean> {
   const db = getClient();
   if (!db) return false;
-  if (statusCache && Date.now() - statusCache.checkedAt < STATUS_CACHE_MS) return statusCache.ready;
+  if (statusCache) {
+    const ttl = statusCache.ready ? READY_CACHE_MS : NOT_READY_CACHE_MS;
+    if (Date.now() - statusCache.checkedAt < ttl) return statusCache.ready;
+  }
   try {
     const { data, error } = await db
       .from("search_sync_runs")
