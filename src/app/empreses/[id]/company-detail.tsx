@@ -26,7 +26,7 @@ import {
 import { YearlyTrendChartLazy } from "@/components/charts/LazyCharts";
 import CompanyContractsExplorer from "@/components/company/CompanyContractsExplorer";
 import SharePageButton from "@/components/ui/SharePageButton";
-import FollowFeedLink from "@/components/ui/FollowFeedLink";
+import FollowButton from "@/components/ui/FollowButton";
 import { companyFeedPath } from "@/lib/feeds";
 import CompanyCounterpartyTable from "@/components/company/CompanyCounterpartyTable";
 import BormeSummaryCard from "@/components/company/BormeSummaryCard";
@@ -263,7 +263,9 @@ export async function CompanyDetail({ decodedId, name }: { decodedId: string; na
         figures={figures}
         actions={
           <div className="flex gap-2">
-            {canMeasureCompetition ? <FollowFeedLink href={companyFeedPath(nif)} page="empresa" /> : null}
+            {canMeasureCompetition ? (
+              <FollowButton kind="empresa" id={nif} name={company.denominacio_adjudicatari} feedHref={companyFeedPath(nif)} />
+            ) : null}
             <SharePageButton className="shrink-0" />
           </div>
         }

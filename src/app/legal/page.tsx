@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_NAME, GITHUB_URL, CREATOR_NAME, CREATOR_URL } from "@/config/constants";
+import { alertsEnabled } from "@/lib/alerts/config";
 import PageHeader from "@/components/layout/PageHeader";
 
 export const metadata: Metadata = {
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default function LegalPage() {
+  const alerts = alertsEnabled();
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
       <PageHeader title="Avís legal i privacitat" eyebrow="El projecte" className="mb-6" />
@@ -18,8 +20,8 @@ export default function LegalPage() {
         <h2 className="text-lg font-semibold text-amber-900 mb-2">Resum curt</h2>
         <p className="text-sm text-amber-900">
           {SITE_NAME} és un projecte independent. No fem perfilat personal ni
-          publicitat dirigida. Només utilitzem analítica agregada per entendre
-          l&apos;ús general del web.
+          publicitat dirigida. Utilitzem analítica agregada per entendre
+          l&apos;ús general del web{alerts ? " i, si actives alertes, la teva adreça de correu per enviar-te-les" : ""}.
         </p>
       </section>
 
@@ -47,8 +49,9 @@ export default function LegalPage() {
       <section className="mb-8">
         <h2 className="font-display text-xl font-semibold text-gray-900 mb-3">Quines dades tractem</h2>
         <p className="text-gray-700 mb-3">
-          No demanem registre, no recollim noms, correus electrònics ni altres
-          dades identificatives mitjançant formularis propis.
+          {alerts
+            ? "No demanem registre. L'única dada identificativa que recollim és l'adreça de correu de qui activa alertes voluntàriament."
+            : "No demanem registre, no recollim noms, correus electrònics ni altres dades identificatives mitjançant formularis propis."}
         </p>
         <p className="text-gray-700">
           Tractem únicament dades tècniques mínimes de navegació necessàries per
@@ -56,6 +59,26 @@ export default function LegalPage() {
           dades ni les cedim per a finalitats comercials.
         </p>
       </section>
+
+      {alerts ? (
+        <section id="alertes" className="mb-8 scroll-mt-24">
+          <h2 className="font-display text-xl font-semibold text-gray-900 mb-3">Alertes per correu</h2>
+          <p className="text-gray-700 mb-3">
+            Si actives una alerta, guardem la teva adreça de correu, les empreses o organismes que segueixes i les dates
+            d&apos;alta i de l&apos;últim avís. Ho fem servir només per enviar-te les alertes. La base jurídica és el teu
+            consentiment (article 6.1.a RGPD), que dones en confirmar l&apos;enllaç que t&apos;enviem i pots retirar en
+            qualsevol moment.
+          </p>
+          <p className="text-gray-700 mb-3">
+            Cada correu porta un enllaç per eliminar una alerta o donar-te de baixa de tot. En fer-ho, esborrem les dades
+            de la nostra base de dades immediatament. Les altes que no es confirmen s&apos;esborren al cap de 7 dies.
+          </p>
+          <p className="text-gray-700">
+            Les dades es guarden a Supabase i els correus s&apos;envien amb Resend, que actuen com a encarregats del
+            tractament i poden conservar registres tècnics de l&apos;enviament. No cedim ni venem les adreces.
+          </p>
+        </section>
+      ) : null}
 
       <section id="mcp" className="mb-8">
         <h2 className="font-display text-xl font-semibold text-gray-900 mb-3">

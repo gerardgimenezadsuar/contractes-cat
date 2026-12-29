@@ -44,6 +44,11 @@ export default defineConfig({
         SOCRATA_ORIGIN_OVERRIDE: `http://127.0.0.1:${MOCK_PORT}`,
         // Tests exercise the Socrata path; the Supabase index is live data.
         SEARCH_INDEX_DISABLED: "1",
+        // Turns the alert UI on. Dummy values: no test reaches the database or sends email.
+        ALERTS_SECRET: "test",
+        SUPABASE_SECRET_KEY: "test",
+        RESEND_API_KEY: "test",
+        ALERTS_EMAIL_FROM: "test@example.com",
       },
     },
   ],

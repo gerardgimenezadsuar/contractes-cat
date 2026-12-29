@@ -33,7 +33,7 @@ import {
 } from "@/lib/seo/entity-seo";
 import { YearlyTrendChartLazy } from "@/components/charts/LazyCharts";
 import SharePageButton from "@/components/ui/SharePageButton";
-import FollowFeedLink from "@/components/ui/FollowFeedLink";
+import FollowButton from "@/components/ui/FollowButton";
 import { organFeedPath } from "@/lib/feeds";
 import EntityHeader, { type HeaderChip, type KeyFigure } from "@/components/entity/EntityHeader";
 import SectionTabs from "@/components/entity/SectionTabs";
@@ -237,7 +237,7 @@ export default async function OrganDetailPage({ params }: Props) {
         figures={figures}
         actions={
           <div className="flex gap-2">
-            <FollowFeedLink href={organFeedPath(organName)} page="organisme" />
+            <FollowButton kind="organisme" id={organName} name={organName} feedHref={organFeedPath(organName)} />
             <SharePageButton className="shrink-0" />
           </div>
         }
